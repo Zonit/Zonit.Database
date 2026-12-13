@@ -10,7 +10,7 @@ on:
 
 jobs:
   publish:
-    uses: Zonit/.github/.github/workflows/reusable-publish-nuget.yml@master
+    uses: Zonit/.github/.github/workflows/reusable-publish-nuget.yml@net11
     # The release job tags the published commit and creates its GitHub Release.
     permissions:
       contents: write
@@ -18,4 +18,4 @@ jobs:
       source_directory: 'Source'
       dry_run: ${{ inputs.dry_run }}
     secrets:
-      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+      NUGET_API_KEY: ${{ secrets.DRY_RUN_TEST_NO_SUCH_SECRET }}
