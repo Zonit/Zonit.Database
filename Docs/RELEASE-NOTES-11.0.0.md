@@ -63,10 +63,11 @@ The repository is now [Zonit/Zonit.Database](https://github.com/Zonit/Zonit.Data
 - Package ids and namespaces: `Zonit.Extensions.Databases…` is `Zonit.Database…`. The registration methods and their
   options (`AddDbSqlServer`, `AddDbPostgreSql`, `AddDbMigration`, `MigrationMode`, …) stay in `Zonit.Extensions`.
   `SetPrefix` and the other model-builder methods stay in `Microsoft.EntityFrameworkCore`.
-- Telemetry: the meter and the `ActivitySource` are `Zonit.Database`. If you followed an 11.0 preview, change
-  `AddMeter`/`AddSource` and any dashboard that filters on the scope name; in those previews it was
-  `Zonit.Extensions.Databases` (and `Zonit.Extensions.Databases.SqlServer` in preview.1). The instrument names
-  (`zonit.databases.*`) and log event ids are unchanged. 1.1.x had no meter.
+- Telemetry: the meter and the `ActivitySource` are `Zonit.Database`, and the instruments are
+  `zonit.database.migration.duration` and `zonit.database.applied_migrations`. If you followed an 11.0 preview, change
+  `AddMeter`/`AddSource` and any dashboard that filters on the scope or instrument names; in those previews they were
+  `Zonit.Extensions.Databases` (`Zonit.Extensions.Databases.SqlServer` in preview.1) and `zonit.databases.*`. The
+  span name and log event ids are unchanged. 1.1.x had no meter.
 
 ### From 1.1.x: compile errors
 

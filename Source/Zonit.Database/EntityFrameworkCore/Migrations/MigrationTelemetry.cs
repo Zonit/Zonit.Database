@@ -40,10 +40,10 @@ internal sealed class MigrationTelemetry
     public const string Name = "Zonit.Database";
 
     /// <summary>Histogram, seconds: from the start of a context's startup migration until it is done.</summary>
-    public const string DurationInstrument = "zonit.databases.migration.duration";
+    public const string DurationInstrument = "zonit.database.migration.duration";
 
     /// <summary>Counter, <c>{migration}</c>: EF Core migrations applied at startup.</summary>
-    public const string AppliedInstrument = "zonit.databases.applied_migrations";
+    public const string AppliedInstrument = "zonit.database.applied_migrations";
 
     /// <summary>The full name of the DbContext type.</summary>
     public const string ContextTag = "zonit.db_context.name";

@@ -64,8 +64,8 @@ Meter and ActivitySource `Zonit.Database`, for every provider: `.AddMeter("Zonit
 
 | instrument | type | unit | attributes | measures |
 |---|---|---|---|---|
-| `zonit.databases.migration.duration` | histogram | `s` | `zonit.db_context.name`, `zonit.migration.outcome`, `error.type` when `failed` | one context's startup migration, from its start (host start or first database use) until done: the pending check, the wait for earlier migrations of the same database, and applying. In `Gated` mode, the longest a database use of the context waited. |
-| `zonit.databases.applied_migrations` | counter | `{migration}` | `zonit.db_context.name` | EF Core migrations a start applied, per context |
+| `zonit.database.migration.duration` | histogram | `s` | `zonit.db_context.name`, `zonit.migration.outcome`, `error.type` when `failed` | one context's startup migration, from its start (host start or first database use) until done: the pending check, the wait for earlier migrations of the same database, and applying. In `Gated` mode, the longest a database use of the context waited. |
+| `zonit.database.applied_migrations` | counter | `{migration}` | `zonit.db_context.name` | EF Core migrations a start applied, per context |
 
 - `zonit.db_context.name` is the DbContext type's full name; `error.type` the exception type's full name.
 - `zonit.migration.outcome`: `up_to_date` (nothing pending), `applied`, `failed`, `cancelled` (the host stopped first;

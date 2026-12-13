@@ -153,7 +153,7 @@ public class MigrationTelemetryTests
     }
 
     [Fact]
-    public void MeterAndActivitySource_AreNamedAfterTheAssembly()
+    public void TelemetryNames_FollowTheAssemblyName()
     {
         Assert.Equal("Zonit.Database", typeof(MigrationTelemetry).Assembly.GetName().Name);
         Assert.Equal("Zonit.Database", MigrationTelemetry.Name);
@@ -164,7 +164,7 @@ public class MigrationTelemetryTests
         _ = new MigrationTelemetry(services.GetRequiredService<IMeterFactory>());
 
         Assert.Equal(
-            [MigrationTelemetry.AppliedInstrument, MigrationTelemetry.DurationInstrument],
+            ["zonit.database.applied_migrations", "zonit.database.migration.duration"],
             metrics.Units.Keys.Order());
     }
 

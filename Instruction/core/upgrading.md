@@ -177,9 +177,9 @@ Open every line the search finds (`git grep -nE '<pattern>' -- '*.cs'`) and chec
 ## From Zonit.Extensions.Databases to Zonit.Database
 
 From 11.0.0-preview.5 the packages are `Zonit.Database`, `Zonit.Database.Abstractions`, `.SqlServer`, `.PostgreSql`
-and `.Testing`. Their namespaces, the meter and activity source, the log categories and the AI-assistant docs they
-install follow the new name. Nothing else changes from preview.4: the API, the `Database` configuration section, the
-instrument names (`zonit.databases.*`), the log event ids, the `ZonitDb*` MSBuild properties and the database schema.
+and `.Testing`. Their namespaces, the meter and activity source, the instrument names, the log categories and the
+AI-assistant docs they install follow the new name. Nothing else changes from preview.4: the API, the `Database`
+configuration section, the span name, the log event ids, the `ZonitDb*` MSBuild properties and the database schema.
 The registration methods and their options (`AddDbSqlServer`, `AddDbPostgreSql`, `MigrationMode`, ...) stay in
 `Zonit.Extensions`, and the model-builder methods (`SetPrefix`, ...) in `Microsoft.EntityFrameworkCore`.
 
@@ -199,11 +199,12 @@ Run the commands in Git Bash at the repository root. `sed -b` keeps CRLF line en
    Check: `git grep -nE 'Zonit\.(Extensions\.Databases|Database)' -- '*.props' '*.targets' '*.csproj'` lists only
    `Zonit.Database…` packages, each with `Version="11.0.0-preview.5"` or with no version (central package management).
 
-2. Rename the namespaces, the meter, the activity source and the log categories in code and configuration (R2, N1, N2):
+2. Rename the namespaces, the meter, the activity source, the instrument names and the log categories in code and
+   configuration (R2, N1, N2):
 
    ```bash
-   git grep -lE 'Zonit\.Extensions\.Databases' -- '*.cs' '*.razor' '*.cshtml' '*.json' '*.props' '*.targets' '*.csproj' ':!*packages.lock.json' \
-     | xargs sed -b -i -E 's/Zonit\.Extensions\.Databases/Zonit.Database/g'
+   git grep -lE 'Zonit\.Extensions\.Databases|zonit\.databases\.' -- '*.cs' '*.razor' '*.cshtml' '*.json' '*.props' '*.targets' '*.csproj' ':!*packages.lock.json' \
+     | xargs sed -b -i -E 's/Zonit\.Extensions\.Databases/Zonit.Database/g; s/zonit\.databases\./zonit.database./g'
    ```
 
 3. Build. Fix each remaining error with the row whose code matches.
@@ -226,7 +227,7 @@ Open every line the search finds (`git grep -nE '<pattern>'`) and check what the
 
 | # | Change | Pattern | Check |
 |---|---|---|---|
-| N1 | The meter and the activity source are `Zonit.Database` | `AddMeter\(\|AddSource\(` | they say `"Zonit.Database"`. Outside the repository, a collector, Prometheus or Grafana query that filters by the scope name (`otel_scope_name="Zonit.Extensions.Databases"`) needs the new name. The instrument names (`zonit.databases.migration.duration`, `zonit.databases.applied_migrations`) and the span name (`migrate {Context}`) are unchanged |
+| N1 | The meter and the activity source are `Zonit.Database`; the instruments are `zonit.database.migration.duration` and `zonit.database.applied_migrations` (were `zonit.databases.…`) | `AddMeter\(\|AddSource\(\|zonit[._]databases[._]` | they say `"Zonit.Database"` and `zonit.database.…`. Outside the repository, a collector, Prometheus or Grafana query that filters by the scope name (`otel_scope_name="Zonit.Extensions.Databases"`) or by an instrument (`zonit_databases_migration_duration_seconds`, `zonit_databases_applied_migrations_total` in Prometheus) needs the new name (`zonit_database_…`). The span name (`migrate {Context}`) is unchanged |
 | N2 | Log categories start with `Zonit.Database` (`Zonit.Database.Migrations.MigrationGate`, ...) | `Zonit\.Extensions\.Databases` (step 2 left none in the repository), `AddFilter\(` | logging configuration kept outside the repository (the server's appsettings, environment variables) names the new categories |
 | N3 | A project that still gets an old package | run `dotnet list package --include-transitive` and look for `Zonit.Extensions.Databases` | nothing listed: two copies of the library in one build do not compile together, and the old one keeps installing its docs |
 | N4 | The AI-assistant docs are `.zonit/database/`, the `zonit-database` skill, `.cursor/rules/zonit-database*.mdc`, `.github/instructions/zonit-database-*.instructions.md` and `ZONIT:database` blocks. A local build removes `.zonit/extensions/databases/`, the `zonit-extensions-databases` skill, `zonit-databases*` rule files and `ZONIT:databases` blocks (the new block takes their place), by the names the old packages wrote | `zonit-extensions-databases\|extensions/databases\|zonit-databases\|ZONIT:databases` with `-- ':!.zonit' ':!.claude/skills' ':!.cursor/rules' ':!.github/instructions'` | after the build, only files you wrote are listed (a hand-written `AGENTS.md`, a `.gitignore`): point them at the new names |
