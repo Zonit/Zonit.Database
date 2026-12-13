@@ -2,11 +2,20 @@ name: Build and Publish NuGet
 
 on:
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: build and pack, push nothing, print the GitHub Release that would be created'
+        type: boolean
+        default: false
 
 jobs:
   publish:
     uses: Zonit/.github/.github/workflows/reusable-publish-nuget.yml@master
+    # The release job tags the published commit and creates its GitHub Release.
+    permissions:
+      contents: write
     with:
       source_directory: 'Source'
+      dry_run: ${{ inputs.dry_run }}
     secrets:
       NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
