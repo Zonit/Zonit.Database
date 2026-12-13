@@ -5,11 +5,11 @@ globs: "**/*Tests.cs"
 
 # Testing repositories
 
-Package `Zonit.Extensions.Databases.Testing`. Test the real context, registration and repositories; do not mock
+Package `Zonit.Database.Testing`. Test the real context, registration and repositories; do not mock
 `IDatabaseRepository<T>` to test a repository.
 
 ```csharp
-using Zonit.Extensions.Databases.Testing;
+using Zonit.Database.Testing;
 
 [Fact]
 public async Task Add_StoresTheBlog()

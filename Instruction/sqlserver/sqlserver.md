@@ -14,7 +14,7 @@ builder.Services.AddDbSqlServer<MarketDbContext>(
 ```
 
 Repository: `SqlServerRepository<TEntity, TContext>(RepositoryContext<TContext>)`; context:
-`Zonit.Extensions.Databases.SqlServer.DatabaseContextBase<TContext>`. `AddDbContextSqlServer<TContext>()` registers
+`Zonit.Database.SqlServer.DatabaseContextBase<TContext>`. `AddDbContextSqlServer<TContext>()` registers
 only the context factory (same connection settings, with the migration gate), for a context used without the
 repositories and without a startup migration.
 

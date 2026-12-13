@@ -1,14 +1,14 @@
 <Project>
-  <!-- Common NuGet Package Metadata for all Zonit.Extensions.Databases packages -->
+  <!-- Common NuGet Package Metadata for all Zonit.Database packages -->
   <PropertyGroup>
     <Authors>Zonit</Authors>
     <Company>Zonit</Company>
-    <Product>Zonit.Extensions.Databases</Product>
+    <Product>Zonit.Database</Product>
     <Copyright>Copyright (c) Zonit</Copyright>
     
     <!-- Repository and Project URLs -->
-    <PackageProjectUrl>https://github.com/Zonit/Zonit.Extensions.Databases</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/Zonit/Zonit.Extensions.Databases</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/Zonit/Zonit.Database</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/Zonit/Zonit.Database</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     
     <!-- License -->
@@ -17,7 +17,7 @@
     <!-- Package Assets -->
     <PackageIcon>icon.png</PackageIcon>
     <PackageReadmeFile>Readme.md</PackageReadmeFile>
-    <PackageReleaseNotes>See https://github.com/Zonit/Zonit.Extensions.Databases/releases</PackageReleaseNotes>
+    <PackageReleaseNotes>See https://github.com/Zonit/Zonit.Database/releases</PackageReleaseNotes>
     
     <!-- Build settings -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>

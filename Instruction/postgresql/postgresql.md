@@ -12,7 +12,7 @@ internal sealed class BlogRepository(RepositoryContext<AppDbContext> context)
     : PostgreSqlRepository<Blog, AppDbContext>(context), IBlogRepository;
 
 internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : Zonit.Extensions.Databases.PostgreSql.DatabaseContextBase<AppDbContext>(options);
+    : Zonit.Database.PostgreSql.DatabaseContextBase<AppDbContext>(options);
 ```
 
 Same repository members, queries, pages, migrations and health check as SQL Server. The second delegate configures
@@ -45,7 +45,7 @@ on SQL Server.
 `FullTextConfiguration`, default `simple` (no stemming: `cat` does not find `cats`).
 
 ```csharp
-using Zonit.Extensions.Databases.PostgreSql;
+using Zonit.Database.PostgreSql;
 
 var hits   = await repo.AsQuery().WhereFullText(x => x.Body, "running cats").ToListAsync();
 var polish = await repo.AsQuery().WhereFullText(x => x.Body, "biegnące koty", "polish").ToListAsync();

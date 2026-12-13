@@ -1,7 +1,7 @@
 <Project>
   <!--
     The packages of this repository ship together, and the provider packages use internals of
-    Zonit.Extensions.Databases. Pack writes each project reference as a dependency on that exact version
+    Zonit.Database. Pack writes each project reference as a dependency on that exact version
     ([11.0.0]) instead of a minimum (11.0.0), so NuGet never resolves a provider package against another core
     version: an application that mixes versions gets a restore error instead of a MissingMethodException.
   -->
@@ -20,24 +20,24 @@
     Same mechanism as Zonit.Extensions: the authored markdown lives in the repo's Instruction/ folder (one
     folder per package, browsable on GitHub, single source of truth) and is packed into the nupkg, where
     buildTransitive/<PackageId>.targets projects it into the consumer's .zonit / .claude / .cursor / .github
-    surfaces at build time. See buildTransitive/Zonit.Extensions.Databases.Instructions.targets.
+    surfaces at build time. See buildTransitive/Zonit.Database.Instructions.targets.
 
     Every package packs only its own folder, flattened to Instruction/extensions/databases/, so the consumer's
     .zonit/extensions/databases/ holds the docs of exactly the packages it installed. The stub is one file,
     packed under each package's name: it only points the installer at the package's own folder.
   -->
   <PropertyGroup>
-    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Extensions.Databases.Abstractions'">abstractions</ZonitDbInstructionFolder>
-    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Extensions.Databases'">core</ZonitDbInstructionFolder>
-    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Extensions.Databases.SqlServer'">sqlserver</ZonitDbInstructionFolder>
-    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Extensions.Databases.PostgreSql'">postgresql</ZonitDbInstructionFolder>
-    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Extensions.Databases.Testing'">testing</ZonitDbInstructionFolder>
+    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Database.Abstractions'">abstractions</ZonitDbInstructionFolder>
+    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Database'">core</ZonitDbInstructionFolder>
+    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Database.SqlServer'">sqlserver</ZonitDbInstructionFolder>
+    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Database.PostgreSql'">postgresql</ZonitDbInstructionFolder>
+    <ZonitDbInstructionFolder Condition="'$(MSBuildProjectName)' == 'Zonit.Database.Testing'">testing</ZonitDbInstructionFolder>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(ZonitDbInstructionFolder)' != '' and '$(IsPackable)' != 'false'">
-    <None Include="$(MSBuildThisFileDirectory)buildTransitive\Zonit.Extensions.Databases.Instructions.targets"
-          Pack="true" PackagePath="buildTransitive\Zonit.Extensions.Databases.Instructions.targets" Visible="false" />
-    <None Include="$(MSBuildThisFileDirectory)buildTransitive\Zonit.Extensions.Databases.Package.targets"
+    <None Include="$(MSBuildThisFileDirectory)buildTransitive\Zonit.Database.Instructions.targets"
+          Pack="true" PackagePath="buildTransitive\Zonit.Database.Instructions.targets" Visible="false" />
+    <None Include="$(MSBuildThisFileDirectory)buildTransitive\Zonit.Database.Package.targets"
           Pack="true" PackagePath="buildTransitive\$(MSBuildProjectName).targets" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\Instruction\$(ZonitDbInstructionFolder)\*.md"
           Pack="true" PackagePath="Instruction\extensions\databases" Visible="false" />

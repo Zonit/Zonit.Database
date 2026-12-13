@@ -5,8 +5,8 @@ globs: "**/*Repository.cs,**/*DbContext.cs,**/*DatabaseContext.cs"
 
 # Set-up: entity, context, repository, registration
 
-Packages: `Zonit.Extensions.Databases.SqlServer` or `Zonit.Extensions.Databases.PostgreSql` in the app (each brings
-`Zonit.Extensions.Databases` and `.Abstractions` at its exact version); `.Abstractions` alone in a project that only
+Packages: `Zonit.Database.SqlServer` or `Zonit.Database.PostgreSql` in the app (each brings
+`Zonit.Database` and `.Abstractions` at its exact version); `.Abstractions` alone in a project that only
 declares repository interfaces. 11.x targets `net11.0` and EF Core 11.
 
 ## Entity
@@ -25,7 +25,7 @@ public class Blog
 ## Context
 
 ```csharp
-using Zonit.Extensions.Databases.SqlServer; // DatabaseContextBase, SqlServerRepository, RepositoryContext
+using Zonit.Database.SqlServer; // DatabaseContextBase, SqlServerRepository, RepositoryContext
 
 internal sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     : DatabaseContextBase<AppDbContext>(options)
@@ -105,6 +105,6 @@ builder.Services.AddTransient<IBlogRepository, BlogRepository>();
 - Overload `AddDbSqlServer<T>(migration => ..., sql => ..., (services, options) => ...)`: migration settings
   (migrations.md), provider options, then the whole `DbContextOptionsBuilder`.
 
-PostgreSQL: `PostgreSqlRepository<TEntity, TContext>`, `Zonit.Extensions.Databases.PostgreSql.DatabaseContextBase<T>`,
+PostgreSQL: `PostgreSqlRepository<TEntity, TContext>`, `Zonit.Database.PostgreSql.DatabaseContextBase<T>`,
 `AddDbPostgreSql<T>()`; same members (postgresql.md). `AddDbSqlServer`/`AddDbPostgreSql` are in namespace
-`Zonit.Extensions`; `IDatabaseRepository<T>`, `Page<T>` and `ISoftDeletable` in `Zonit.Extensions.Databases`.
+`Zonit.Extensions`; `IDatabaseRepository<T>`, `Page<T>` and `ISoftDeletable` in `Zonit.Database`.

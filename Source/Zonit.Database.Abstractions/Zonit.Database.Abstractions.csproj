@@ -1,0 +1,10 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Description>Core abstractions and interfaces for Zonit.Database - a powerful repository pattern library with support for CRUD operations, dynamic queries, DTO mapping, and external data integration.</Description>
+		<PackageTags>Zonit;Repository;CRUD;Database;Extensions;DTO;Abstractions;DataAccess;ExternalData;Integration;API;CQRS;EntityFramework;EFCore;Interfaces</PackageTags>
+		
+		<!-- This is an abstractions package - include README/icon from parent -->
+		<IsPackable>true</IsPackable>
+	</PropertyGroup>
+</Project>

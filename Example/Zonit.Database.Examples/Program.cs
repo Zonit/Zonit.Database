@@ -1,0 +1,70 @@
+﻿using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
+using Zonit.Database.Examples.Data;
+using Zonit.Database.Examples.Repositories;
+using Microsoft.Extensions.Configuration;
+using Zonit.Database.Examples.Backgrounds;
+using Zonit.Database.Examples.Extensions;
+using Zonit.Database.Examples.Entities;
+using Zonit.Extensions;
+
+namespace Zonit.Database.Examples;
+
+internal class Program
+{
+    public static IConfiguration CreateConfiguration(string[] args)
+    {
+        var builder = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+#if DEBUG
+            .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
+#else
+        .AddJsonFile("appsettings.release.json", optional: true, reloadOnChange: true)
+#endif
+            .AddCommandLine(args);
+
+        var configuration = builder.Build();
+
+#if DEBUG
+        if (!File.Exists("appsettings.json"))
+        {
+            throw new FileNotFoundException("Nie znaleziono pliku ustawień appsettings.json.");
+        }
+#else
+        if (!File.Exists("appsettings.release.json"))
+        {
+            throw new FileNotFoundException("Nie znaleziono pliku ustawień appsettings.release.json.");
+        }
+#endif
+
+        return configuration;
+    }
+
+    static void Main(string[] args)
+    {
+        var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args
+        });
+
+        builder.Configuration.AddConfiguration(CreateConfiguration(args));
+
+        //builder.Services.AddLogs();
+
+        builder.Services.AddDbSqlServer<DatabaseContext>();
+
+        builder.Services.AddHostedService<DatabaseInitialize>();
+
+        builder.Services.AddScoped<IBlogRepository, BlogRepository>();
+
+        builder.Services.AddHostedService<BlogBackground>();
+        builder.Services.AddHostedService<BlogsBackground>();
+
+        builder.Services.AddHostedService<BlogExtensionBackground>();
+        builder.Services.AddDatabaseExtension<UserModel, UserExtension>();
+        builder.Services.AddDatabaseExtension<OrganizationModel, OrganizationExtension>();
+
+        var app = builder.Build();
+        app.Run();
+    }
+}

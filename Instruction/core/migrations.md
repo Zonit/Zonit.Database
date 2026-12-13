@@ -59,8 +59,8 @@ app.MapHealthChecks("/health/ready", new() { Predicate = c => c.Tags.Contains("r
 
 ## Telemetry
 
-Meter and ActivitySource `Zonit.Extensions.Databases`, for every provider: `.AddMeter("Zonit.Extensions.Databases")`,
-`.AddSource("Zonit.Extensions.Databases")`. The meter comes from the host's `IMeterFactory`.
+Meter and ActivitySource `Zonit.Database`, for every provider: `.AddMeter("Zonit.Database")`,
+`.AddSource("Zonit.Database")`. The meter comes from the host's `IMeterFactory`.
 
 | instrument | type | unit | attributes | measures |
 |---|---|---|---|---|
@@ -75,8 +75,8 @@ Meter and ActivitySource `Zonit.Extensions.Databases`, for every provider: `.Add
   `Error`, `error.type`, and the exception as an event.
 - Nobody listening, nothing measured or allocated; the gate's open fast path has no telemetry.
 
-Logs: source-generated, category `Zonit.Extensions.Databases.Migrations.MigrationGate`, no connection strings.
-Zonit.Extensions.Databases owns event ids 2000-2999.
+Logs: source-generated, category `Zonit.Database.Migrations.MigrationGate`, no connection strings.
+Zonit.Database owns event ids 2000-2999.
 
 | id | level | when |
 |---|---|---|

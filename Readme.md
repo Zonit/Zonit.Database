@@ -1,6 +1,6 @@
-﻿# Zonit.Extensions.Databases
+﻿# Zonit.Database
 
-Zonit.Extensions.Databases is a flexible library for building repositories and handling CRUD operations on databases.  
+Zonit.Database is a flexible library for building repositories and handling CRUD operations on databases.  
 It provides abstractions and interfaces, making it easy to manage database access and to extend your repositories with custom logic, REST API data, or other external sources.  
 You can use your own repositories and expand them anytime with additional functions, while still keeping your codebase clean and modular.
 
@@ -8,35 +8,35 @@ You can use your own repositories and expand them anytime with additional functi
 
 ### Abstraction
 ```
-Install-Package Zonit.Extensions.Databases.Abstractions 
+Install-Package Zonit.Database.Abstractions 
 ```
-![NuGet Version](https://img.shields.io/nuget/v/Zonit.Extensions.Databases.Abstractions.svg)
-![NuGet](https://img.shields.io/nuget/dt/Zonit.Extensions.Databases.Abstractions.svg)
+![NuGet Version](https://img.shields.io/nuget/v/Zonit.Database.Abstractions.svg)
+![NuGet](https://img.shields.io/nuget/dt/Zonit.Database.Abstractions.svg)
 
 ### SQL Server Implementation
 ```
-Install-Package Zonit.Extensions.Databases.SqlServer
+Install-Package Zonit.Database.SqlServer
 ```
-![NuGet Version](https://img.shields.io/nuget/v/Zonit.Extensions.Databases.SqlServer.svg)
-![NuGet](https://img.shields.io/nuget/dt/Zonit.Extensions.Databases.SqlServer.svg)
+![NuGet Version](https://img.shields.io/nuget/v/Zonit.Database.SqlServer.svg)
+![NuGet](https://img.shields.io/nuget/dt/Zonit.Database.SqlServer.svg)
 
 ### PostgreSQL Implementation
 ```
-Install-Package Zonit.Extensions.Databases.PostgreSql
+Install-Package Zonit.Database.PostgreSql
 ```
-![NuGet Version](https://img.shields.io/nuget/v/Zonit.Extensions.Databases.PostgreSql.svg)
-![NuGet](https://img.shields.io/nuget/dt/Zonit.Extensions.Databases.PostgreSql.svg)
+![NuGet Version](https://img.shields.io/nuget/v/Zonit.Database.PostgreSql.svg)
+![NuGet](https://img.shields.io/nuget/dt/Zonit.Database.PostgreSql.svg)
 
 ### Testing Helper
 ```
-Install-Package Zonit.Extensions.Databases.Testing
+Install-Package Zonit.Database.Testing
 ```
-![NuGet Version](https://img.shields.io/nuget/v/Zonit.Extensions.Databases.Testing.svg)
-![NuGet](https://img.shields.io/nuget/dt/Zonit.Extensions.Databases.Testing.svg)
+![NuGet Version](https://img.shields.io/nuget/v/Zonit.Database.Testing.svg)
+![NuGet](https://img.shields.io/nuget/dt/Zonit.Database.Testing.svg)
 
 For test projects: see [Testing Your Repositories](#test_tube-testing-your-repositories).
 
-Both providers bring in `Zonit.Extensions.Databases`, the EF Core code they share (query builder, repository, startup
+Both providers bring in `Zonit.Database`, the EF Core code they share (query builder, repository, startup
 migrations, conventions), at exactly their own version. Everything in this Readme works on both unless a section names
 one provider; the SQL Server names (`SqlServerRepository`, `AddDbSqlServer`) have PostgreSQL twins
 (`PostgreSqlRepository`, `AddDbPostgreSql`) with the same members. See [PostgreSQL](#elephant-postgresql) for what differs.
@@ -382,7 +382,7 @@ call as a third argument:
 ```
 
 ```csharp
-using Zonit.Extensions.Databases.PostgreSql;
+using Zonit.Database.PostgreSql;
 
 var english = await repo.AsQuery().WhereFullText(x => x.Body, "running cats").ToListAsync();      // the context's config
 var polish = await repo.AsQuery().WhereFullText(x => x.Body, "biegnące koty", "polish").ToListAsync(); // this call only
@@ -961,22 +961,22 @@ If the host uses ASP.NET Core health checks (`builder.Services.AddHealthChecks()
 
 #### Observability
 
-Startup migrations publish the meter and the activity source **`Zonit.Extensions.Databases`** (with OpenTelemetry:
-`.AddMeter("Zonit.Extensions.Databases")` and `.AddSource("Zonit.Extensions.Databases")`): the migration duration and
+Startup migrations publish the meter and the activity source **`Zonit.Database`** (with OpenTelemetry:
+`.AddMeter("Zonit.Database")` and `.AddSource("Zonit.Database")`): the migration duration and
 outcome per context, the number of migrations applied, and one root span `migrate {Context}` per context. They log in
-the category `Zonit.Extensions.Databases.Migrations.MigrationGate` with event ids 2101-2123. With nobody listening,
+the category `Zonit.Database.Migrations.MigrationGate` with event ids 2101-2123. With nobody listening,
 nothing is measured or allocated. The instruments, their attributes and every log event are in
 [`Instruction/core/migrations.md`](Instruction/core/migrations.md#telemetry).
 
 
 ## :test_tube: Testing Your Repositories
 
-`Zonit.Extensions.Databases.Testing` runs your own context, registration and repositories in a test, on a database of
+`Zonit.Database.Testing` runs your own context, registration and repositories in a test, on a database of
 their own: SQLite in memory by default, or a real server. Nothing is faked; each `TestDatabase` starts empty with your
 model's tables and removes the database when it is disposed.
 
 ```csharp
-using Zonit.Extensions.Databases.Testing;
+using Zonit.Database.Testing;
 
 [Fact]
 public async Task Publish_ShowsThePost()
@@ -1046,7 +1046,7 @@ internal class BlogRepository(RepositoryContext<DatabaseContext> context)
     : PostgreSqlRepository<Blog, DatabaseContext>(context), IBlogRepository;
 
 public class DatabaseContext(DbContextOptions<DatabaseContext> options)
-    : Zonit.Extensions.Databases.PostgreSql.DatabaseContextBase<DatabaseContext>(options);
+    : Zonit.Database.PostgreSql.DatabaseContextBase<DatabaseContext>(options);
 ```
 
 `AddDbPostgreSql` reads the same `Database` section (`PostgreSqlDatabaseOptions`), with the context sections, the
@@ -1096,8 +1096,8 @@ Everything else, the notes for each 11.0 preview and EF Core 11's own changes ar
 
 The packages carry short, example-first guides for AI assistants and **install them into your repository when you
 build**. The authored docs are in [`Instruction/`](Instruction/), one folder per package; each package installs only
-its own, so a project that references `Zonit.Extensions.Databases.SqlServer` gets the core, Abstractions and SQL
-Server guides, and `Zonit.Extensions.Databases.Testing` adds the testing guide.
+its own, so a project that references `Zonit.Database.SqlServer` gets the core, Abstractions and SQL
+Server guides, and `Zonit.Database.Testing` adds the testing guide.
 
 The installer writes into the workspace root (the nearest folder above the project holding `.git` or a solution file):
 
