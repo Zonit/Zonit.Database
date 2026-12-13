@@ -96,14 +96,14 @@ public class InstructionDocsTests
         var installer = XDocument.Load(Path.Combine(directory, "Zonit.Database.Instructions.targets"));
         var stub = XDocument.Load(Path.Combine(directory, "Zonit.Database.Package.targets"));
 
-        Assert.Equal("ZonitDbInstallInstructions", installer.Root!.Elements("Target").Single().Attribute("Name")!.Value);
+        Assert.Equal("ZonitDatabaseInstallInstructions", installer.Root!.Elements("Target").Single().Attribute("Name")!.Value);
 
         var import = stub.Root!.Elements("Import").Single();
         Assert.Equal("$(MSBuildThisFileDirectory)Zonit.Database.Instructions.targets", import.Attribute("Project")!.Value);
-        Assert.Contains("_ZonitDbInstallerSeen", import.Attribute("Condition")!.Value);
+        Assert.Contains("_ZonitDatabaseInstallerSeen", import.Attribute("Condition")!.Value);
 
-        var docRoot = stub.Root.Elements("ItemGroup").Elements("ZonitDbDocRoot").Single();
-        Assert.Equal(@"$(MSBuildThisFileDirectory)..\Instruction\extensions\databases", docRoot.Attribute("Include")!.Value);
+        var docRoot = stub.Root.Elements("ItemGroup").Elements("ZonitDatabaseDocRoot").Single();
+        Assert.Equal(@"$(MSBuildThisFileDirectory)..\Instruction\database", docRoot.Attribute("Include")!.Value);
     }
 
     [Theory]

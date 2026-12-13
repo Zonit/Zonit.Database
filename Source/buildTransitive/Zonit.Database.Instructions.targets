@@ -5,28 +5,28 @@
     Zonit.Database AI context installer  (shared by all 5 packages)
     ============================================================================
     SINGLE SOURCE, COMPILED PER EDITOR. The authored docs live in the repo's Instruction/<package>/
-    folders. Each package packs only its own folder, flattened to Instruction/extensions/databases/,
-    and at consumer build time this installer "compiles" them into each detected editor's format:
+    folders. Each package packs only its own folder, flattened to Instruction/database/, and at consumer
+    build time this installer "compiles" them into each detected editor's format:
 
-        .zonit/extensions/databases/*.md                 copied as-is (neutral, human + agent readable)
+        .zonit/database/*.md                             copied as-is (neutral, human + agent readable)
         .zonit/index.md                                  generated map (anchored block)
-        .cursor/rules/zonit-databases*.mdc               generated: umbrella + one rule per doc with globs
-        .github/instructions/zonit-databases-*.md        generated: applyTo frontmatter + doc content
+        .cursor/rules/zonit-database*.mdc                generated: umbrella + one rule per doc with globs
+        .github/instructions/zonit-database-*.md         generated: applyTo frontmatter + doc content
         .github/copilot-instructions.md                  generated umbrella (anchored block)
-        .claude/skills/zonit-extensions-databases/       generated Skill
+        .claude/skills/zonit-database/                   generated Skill
         CLAUDE.md                                        generated pointer (anchored block)
 
     PER-PACKAGE DOC SUBSETS, as in Zonit.Extensions: every package's stub (buildTransitive/<PackageId>.targets)
-    adds its own content folder as a <ZonitDbDocRoot>, so a consumer gets the docs of what it installed:
-    Abstractions -> queries, pages, crud, extensions; the core package -> usage, value objects, migrations,
-    upgrading, changelog; each provider and Testing -> its own guide.
+    adds its own content folder as a <ZonitDatabaseDocRoot>, so a consumer gets the docs of what it installed:
+    Abstractions -> queries, pages, crud, extensions; the core package -> usage, entities, value objects,
+    migrations, upgrading, changelog; each provider and Testing -> its own guide.
 
     THE DOCS CARRY THEIR OWN METADATA. Each doc starts with YAML frontmatter: `description` (the one-line
     summary in the maps) and optional `globs` (the files a Cursor/Copilot rule attaches to). The maps are built
-    from the docs present in .zonit/extensions/databases/ after the copy, not from this project's packages.
+    from the docs present in .zonit/database/ after the copy, not from this project's packages.
     Every project of a solution then writes the same maps: a contracts project that references only
     Abstractions and an app project that references SqlServer do not rewrite each other's output on every
-    build. Delete .zonit/extensions/databases/ to drop docs of a package you removed.
+    build. Delete .zonit/database/ to drop docs of a package you removed.
 
     REPO-ROOT ANCHORED. Detection and output are anchored at the workspace root (nearest ancestor holding
     .git or a solution file; else the nearest holding an editor folder), not at the building project's
@@ -41,7 +41,7 @@
       Copilot  .vscode/ or .github/copilot-instructions.md         .github/instructions/* +
                or .github/instructions/  (NOT bare .github/ = CI)  copilot-instructions.md block
 
-    Knobs:
+    Knobs (the names the package had as Zonit.Extensions.Databases; unchanged):
       <ZonitDbEditors>auto|all|none|cursor;claude</ZonitDbEditors>   (default auto)
       <ZonitDbInstructions>false</ZonitDbInstructions>               master off switch
       <ZonitDbInstructionsRoot>.zonit</ZonitDbInstructionsRoot>      relocate the tree (under the root)
@@ -50,7 +50,16 @@
     Safety: skipped on CI (ContinuousIntegrationBuild=true) so a build server never writes into the working
     tree. Generated files are rewritten only when content actually changes, so this does not dirty git on
     every build; a file another build holds open is skipped, not an error. Umbrella blocks are injected
-    between the ZONIT:databases START / END markers and never touch anything outside them.
+    between the ZONIT:database START / END markers and never touch anything outside them.
+
+    FROM ZONIT.EXTENSIONS.DATABASES. Up to 11.0.0-preview.4 these packages were Zonit.Extensions.Databases and
+    wrote .zonit/extensions/databases/, the zonit-extensions-databases skill, .cursor/rules/zonit-databases*.mdc,
+    .github/instructions/zonit-databases-*.instructions.md and ZONIT:databases blocks. When it finds them, this
+    installer removes exactly those outputs (the files by their known names, the blocks between their markers) and
+    puts its own block where the old one was, so a consumer's diff shows a rename instead of a move. It never removes
+    a file whose name the old installer could not have written. While a project still references a
+    Zonit.Extensions.Databases package (its installer runs in the same build), the old outputs are left alone, so
+    the two installers do not undo each other on every build.
 
     Ships in buildTransitive/ so it fires even when a package arrives transitively (an app that references
     only Zonit.Database.SqlServer gets the core and Abstractions docs too).
@@ -58,13 +67,15 @@
   -->
 
   <!-- Import-once guard: all 5 packages ship this identical installer. Only the first import defines the
-       tasks and the target; the stubs of the others still contribute their <ZonitDbDocRoot> items. -->
+       tasks and the target; the stubs of the others still contribute their <ZonitDatabaseDocRoot> items.
+       The internal names differ from the ones Zonit.Extensions.Databases used (_ZonitDb*), so an old copy of
+       that installer in the same build neither disables this one nor installs into its folder. -->
   <PropertyGroup>
-    <_ZonitDbPriorImport>$(_ZonitDbInstallerSeen)</_ZonitDbPriorImport>
-    <_ZonitDbInstallerSeen>true</_ZonitDbInstallerSeen>
+    <_ZonitDatabasePriorImport>$(_ZonitDatabaseInstallerSeen)</_ZonitDatabasePriorImport>
+    <_ZonitDatabaseInstallerSeen>true</_ZonitDatabaseInstallerSeen>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(_ZonitDbPriorImport)' != 'true'">
+  <PropertyGroup Condition="'$(_ZonitDatabasePriorImport)' != 'true'">
     <ZonitDbInstructions Condition="'$(ZonitDbInstructions)' == ''">true</ZonitDbInstructions>
     <ZonitDbInstructionsRoot Condition="'$(ZonitDbInstructionsRoot)' == ''">.zonit</ZonitDbInstructionsRoot>
     <ZonitDbEditors Condition="'$(ZonitDbEditors)' == ''">auto</ZonitDbEditors>
@@ -73,8 +84,8 @@
   <!-- Resolve the workspace root by walking up to the nearest .git / solution / editor folder.
        Done in C# because MSBuild's upward-search intrinsics match files only (they miss the
        .git *directory*) and cannot loop. -->
-  <UsingTask TaskName="ZonitDbFindRoot" TaskFactory="RoslynCodeTaskFactory"
-             Condition="'$(_ZonitDbPriorImport)' != 'true'"
+  <UsingTask TaskName="ZonitDatabaseFindRoot" TaskFactory="RoslynCodeTaskFactory"
+             Condition="'$(_ZonitDatabasePriorImport)' != 'true'"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <StartDir ParameterType="System.String" Required="true" />
@@ -116,23 +127,27 @@
   </UsingTask>
 
   <!-- The "compiler": projects the docs in the materialized folder into one editor's native files. -->
-  <UsingTask TaskName="ZonitDbEmit" TaskFactory="RoslynCodeTaskFactory"
-             Condition="'$(_ZonitDbPriorImport)' != 'true'"
+  <UsingTask TaskName="ZonitDatabaseEmit" TaskFactory="RoslynCodeTaskFactory"
+             Condition="'$(_ZonitDatabasePriorImport)' != 'true'"
              AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>
       <Editor ParameterType="System.String" Required="true" />
       <DocsDir ParameterType="System.String" Required="true" />
       <ProjectRoot ParameterType="System.String" Required="true" />
       <Root ParameterType="System.String" Required="true" />
+      <ReplaceLegacyBlock ParameterType="System.Boolean" Required="true" />
       <Changed ParameterType="System.Boolean" Output="true" />
     </ParameterGroup>
     <Task>
       <Code Type="Fragment" Language="cs"><![CDATA[
         Changed = false;
         const string NL = "\n";
-        const string BEGIN = "<!-- ZONIT:databases START -->";
-        const string END = "<!-- ZONIT:databases END -->";
-        string area = Root.Replace('\\', '/').TrimEnd('/') + "/extensions/databases";
+        const string BEGIN = "<!-- ZONIT:database START -->";
+        const string END = "<!-- ZONIT:database END -->";
+        // The block Zonit.Extensions.Databases wrote. The new block takes its place (ReplaceLegacyBlock).
+        const string LEGACY_BEGIN = "<!-- ZONIT:databases START -->";
+        const string LEGACY_END = "<!-- ZONIT:databases END -->";
+        string area = Root.Replace('\\', '/').TrimEnd('/') + "/database";
 
         // Another project of the same solution may be writing the same file in a parallel build: skip it,
         // the next build writes it. Never fail the consumer's build over documentation.
@@ -154,6 +169,17 @@
             }
         }
 
+        // The text between (and including) a block's markers, removed with the blank lines that separated it.
+        string RemoveBlock(string text, int b, int e, string end)
+        {
+            string eol = text.Contains("\r\n") ? "\r\n" : "\n";
+            string before = text.Substring(0, b).TrimEnd();
+            string after = text.Substring(e + end.Length).TrimStart('\r', '\n');
+            if (before.Length == 0) return after;
+            if (after.Length == 0) return before + eol;
+            return before + eol + eol + after;
+        }
+
         bool Inject(string file, string content, string header)
         {
             string block = BEGIN + NL + content.Trim() + NL + END;
@@ -167,9 +193,19 @@
             {
                 int b = ex.IndexOf(BEGIN, System.StringComparison.Ordinal);
                 int e = ex.IndexOf(END, System.StringComparison.Ordinal);
-                res = (b >= 0 && e > b)
-                    ? ex.Substring(0, b) + block + ex.Substring(e + END.Length)
-                    : ex.TrimEnd() + NL + NL + block + NL;
+                int lb = ReplaceLegacyBlock ? ex.IndexOf(LEGACY_BEGIN, System.StringComparison.Ordinal) : -1;
+                int le = lb >= 0 ? ex.IndexOf(LEGACY_END, lb, System.StringComparison.Ordinal) : -1;
+                if (b >= 0 && e > b)
+                {
+                    res = ex.Substring(0, b) + block + ex.Substring(e + END.Length);
+                    int rb = lb >= 0 && le > lb ? res.IndexOf(LEGACY_BEGIN, System.StringComparison.Ordinal) : -1;
+                    int re = rb >= 0 ? res.IndexOf(LEGACY_END, rb, System.StringComparison.Ordinal) : -1;
+                    if (rb >= 0 && re > rb) res = RemoveBlock(res, rb, re, LEGACY_END);
+                }
+                else if (lb >= 0 && le > lb)
+                    res = ex.Substring(0, lb) + block + ex.Substring(le + LEGACY_END.Length);
+                else
+                    res = ex.TrimEnd() + NL + NL + block + NL;
             }
             return WriteIfChanged(file, res);
         }
@@ -230,7 +266,8 @@
 
         var sb = new System.Text.StringBuilder();
         sb.Append("## Zonit.Database (EF Core repositories)" + NL + NL);
-        sb.Append("This repo builds on **Zonit.Database** 11.x (repositories over EF Core 11). Two rules that cause most mistakes:" + NL + NL);
+        sb.Append("This repo builds on **Zonit.Database** 11.x (repositories over EF Core 11; the packages were Zonit.Extensions.Databases " +
+                  "up to 11.0.0-preview.4). Two rules that cause most mistakes:" + NL + NL);
         sb.Append("1. **Data goes through the repository.** Inject your `I…Repository` (an `IDatabaseRepository<T>`), never the " +
                   "`DbContext` or its factory. Reads are no-tracking, so change rows with `UpdateAsync`; a query the fluent API " +
                   "cannot express is a repository method over `await using var db = await CreateContextAsync();`." + NL);
@@ -252,7 +289,7 @@
         else if (Editor == "cursor")
         {
             string dir = System.IO.Path.Combine(ProjectRoot, ".cursor", "rules");
-            ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-databases.mdc"),
+            ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-database.mdc"),
                 "---" + NL + "description: \"Zonit.Database: data goes through the repository; ToListAsync never returns null; DeleteAsync removes, SoftDeleteAsync keeps\"" +
                 NL + "alwaysApply: true" + NL + "---" + NL + NL + umbrella + NL);
             foreach (var d in docs)
@@ -260,7 +297,7 @@
                 if (d[2].Length == 0) continue;
                 string front = "---" + NL + "description: \"" + d[1].Replace("\"", "'") + "\"" + NL +
                                "globs: " + d[2] + NL + "alwaysApply: false" + NL + "---" + NL + NL;
-                ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-databases-" + d[0] + ".mdc"), front + d[3]);
+                ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-database-" + d[0] + ".mdc"), front + d[3]);
             }
         }
         else if (Editor == "copilot")
@@ -272,7 +309,7 @@
             {
                 if (d[2].Length == 0) continue;
                 string front = "---" + NL + "applyTo: \"" + d[2] + "\"" + NL + "---" + NL + NL;
-                ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-databases-" + d[0] + ".instructions.md"), front + d[3]);
+                ch |= WriteIfChanged(System.IO.Path.Combine(dir, "zonit-database-" + d[0] + ".instructions.md"), front + d[3]);
             }
         }
         else if (Editor == "claude")
@@ -286,9 +323,9 @@
               + "(Where, Include, OrderBy, ToListAsync, CountAsync, AnyAsync, full-text); pages with ToPageAsync and "
               + "ToLastPageAsync; create, update, delete, soft delete and bulk changes; extension properties loaded "
               + "from other services (IDatabaseExtension); value-object columns; startup migrations; repository "
-              + "tests with TestDatabase; and upgrading code written for 1.1.x.";
+              + "tests with TestDatabase; and upgrading code written for 1.1.x or for the Zonit.Extensions.Databases packages.";
             var skill = new System.Text.StringBuilder();
-            skill.Append("---" + NL + "name: zonit-extensions-databases" + NL + "description: \"" + skillDesc + "\"" + NL + "---" + NL + NL);
+            skill.Append("---" + NL + "name: zonit-database" + NL + "description: \"" + skillDesc + "\"" + NL + "---" + NL + NL);
             skill.Append(umbrella + NL);
             // File patterns from the docs' globs, one line per pattern with every guide that applies to it.
             var globOrder = new System.Collections.Generic.List<string>();
@@ -316,11 +353,11 @@
                     skill.Append("- `" + glob + "`: " + string.Join(", ", globDocs[glob]) + NL);
             }
             ch |= WriteIfChanged(
-                System.IO.Path.Combine(ProjectRoot, ".claude", "skills", "zonit-extensions-databases", "SKILL.md"), skill.ToString());
+                System.IO.Path.Combine(ProjectRoot, ".claude", "skills", "zonit-database", "SKILL.md"), skill.ToString());
 
             string pointer =
                 "## Zonit.Database (EF Core repositories)" + NL + NL
-              + "This repo uses **Zonit.Database** for data access. Use the **`zonit-extensions-databases`** "
+              + "This repo uses **Zonit.Database** for data access. Use the **`zonit-database`** "
               + "skill and the guides under `" + area + "/`. Two rules worth holding in mind at all times: data goes "
               + "through the repository (inject `I…Repository`, never the `DbContext`; reads are no-tracking, so write "
               + "with `UpdateAsync`; a custom EF query is a repository method over `CreateContextAsync()`), and 11.x is "
@@ -334,71 +371,227 @@
     </Task>
   </UsingTask>
 
-  <Target Name="ZonitDbInstallInstructions"
+  <!--
+    Removes what the Zonit.Extensions.Databases installer (11.0.0-preview.3 and .4) wrote, and nothing else:
+      - its docs in <root>/extensions/databases/ by name (every doc that package line shipped), then the folder
+        and <root>/extensions/ if that leaves them empty;
+      - .cursor/rules/zonit-databases.mdc and zonit-databases-<doc>.mdc, by the same names;
+      - .github/instructions/zonit-databases-<doc>.instructions.md, by the same names;
+      - .claude/skills/zonit-extensions-databases/SKILL.md when it is the generated skill (its frontmatter names
+        zonit-extensions-databases), then that folder if empty;
+      - a ZONIT:databases block still left in <root>/index.md, CLAUDE.md or .github/copilot-instructions.md (the
+        emit step has already replaced it where the editor is enabled), with the blank lines around it.
+    A file with any other name, and the rest of a file that holds a block, is never touched.
+  -->
+  <UsingTask TaskName="ZonitDatabaseLegacyCleanup" TaskFactory="RoslynCodeTaskFactory"
+             Condition="'$(_ZonitDatabasePriorImport)' != 'true'"
+             AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ProjectRoot ParameterType="System.String" Required="true" />
+      <Root ParameterType="System.String" Required="true" />
+      <Removed ParameterType="System.String" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        const string LEGACY_BEGIN = "<!-- ZONIT:databases START -->";
+        const string LEGACY_END = "<!-- ZONIT:databases END -->";
+        // Every doc the Zonit.Extensions.Databases packages shipped (Instruction/<package>/*.md, 11.0.0-preview.3/.4).
+        string[] legacyDocs = { "usage", "entities", "queries", "pages", "crud", "extensions", "value-objects",
+                                "migrations", "sqlserver", "postgresql", "testing", "upgrading", "changelog" };
+        var removed = new System.Collections.Generic.List<string>();
+
+        string Rel(string path)
+        {
+            string full = System.IO.Path.GetFullPath(path);
+            string root = System.IO.Path.GetFullPath(ProjectRoot);
+            return (full.StartsWith(root, System.StringComparison.OrdinalIgnoreCase) ? full.Substring(root.Length) : full)
+                .Replace('\\', '/').TrimStart('/');
+        }
+
+        void DeleteFile(string path)
+        {
+            try
+            {
+                if (!System.IO.File.Exists(path)) return;
+                var attributes = System.IO.File.GetAttributes(path);
+                if ((attributes & System.IO.FileAttributes.ReadOnly) != 0)
+                    System.IO.File.SetAttributes(path, attributes & ~System.IO.FileAttributes.ReadOnly);
+                System.IO.File.Delete(path);
+                removed.Add(Rel(path));
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Low,
+                    "Zonit.Database: could not remove " + path + " (" + e.Message + ")");
+            }
+        }
+
+        void DeleteDirectoryIfEmpty(string path)
+        {
+            try
+            {
+                if (System.IO.Directory.Exists(path)
+                    && !System.IO.Directory.EnumerateFileSystemEntries(path).GetEnumerator().MoveNext())
+                {
+                    System.IO.Directory.Delete(path);
+                    removed.Add(Rel(path) + "/");
+                }
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
+        }
+
+        void StripBlock(string path)
+        {
+            try
+            {
+                if (!System.IO.File.Exists(path)) return;
+                string text = System.IO.File.ReadAllText(path);
+                int b = text.IndexOf(LEGACY_BEGIN, System.StringComparison.Ordinal);
+                int e = b >= 0 ? text.IndexOf(LEGACY_END, b, System.StringComparison.Ordinal) : -1;
+                if (b < 0 || e < 0) return;
+                string eol = text.Contains("\r\n") ? "\r\n" : "\n";
+                string before = text.Substring(0, b).TrimEnd();
+                string after = text.Substring(e + LEGACY_END.Length).TrimStart('\r', '\n');
+                string res = before.Length == 0 ? after
+                           : after.Length == 0 ? before + eol
+                           : before + eol + eol + after;
+                System.IO.File.WriteAllText(path, res);
+                removed.Add(Rel(path) + " (ZONIT:databases block)");
+            }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException)
+            {
+                Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Low,
+                    "Zonit.Database: could not update " + path + " (" + e.Message + ")");
+            }
+        }
+
+        string tree = System.IO.Path.Combine(ProjectRoot, Root);
+        string oldDocs = System.IO.Path.Combine(tree, "extensions", "databases");
+        if (System.IO.Directory.Exists(oldDocs))
+        {
+            foreach (string doc in legacyDocs) DeleteFile(System.IO.Path.Combine(oldDocs, doc + ".md"));
+            DeleteDirectoryIfEmpty(oldDocs);
+            DeleteDirectoryIfEmpty(System.IO.Path.Combine(tree, "extensions"));
+        }
+
+        string rules = System.IO.Path.Combine(ProjectRoot, ".cursor", "rules");
+        if (System.IO.Directory.Exists(rules))
+        {
+            DeleteFile(System.IO.Path.Combine(rules, "zonit-databases.mdc"));
+            foreach (string doc in legacyDocs) DeleteFile(System.IO.Path.Combine(rules, "zonit-databases-" + doc + ".mdc"));
+        }
+
+        string instructions = System.IO.Path.Combine(ProjectRoot, ".github", "instructions");
+        if (System.IO.Directory.Exists(instructions))
+            foreach (string doc in legacyDocs)
+                DeleteFile(System.IO.Path.Combine(instructions, "zonit-databases-" + doc + ".instructions.md"));
+
+        string skillDir = System.IO.Path.Combine(ProjectRoot, ".claude", "skills", "zonit-extensions-databases");
+        string skill = System.IO.Path.Combine(skillDir, "SKILL.md");
+        if (System.IO.File.Exists(skill))
+        {
+            string head = "";
+            try { using (var reader = new System.IO.StreamReader(skill)) { var buffer = new char[200]; head = new string(buffer, 0, reader.Read(buffer, 0, buffer.Length)); } }
+            catch (System.Exception e) when (e is System.IO.IOException || e is System.UnauthorizedAccessException) { }
+            if (head.StartsWith("---", System.StringComparison.Ordinal) && head.Contains("name: zonit-extensions-databases"))
+            {
+                DeleteFile(skill);
+                DeleteDirectoryIfEmpty(skillDir);
+            }
+        }
+
+        StripBlock(System.IO.Path.Combine(tree, "index.md"));
+        StripBlock(System.IO.Path.Combine(ProjectRoot, "CLAUDE.md"));
+        StripBlock(System.IO.Path.Combine(ProjectRoot, ".github", "copilot-instructions.md"));
+
+        Removed = string.Join(", ", removed);
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ZonitDatabaseInstallInstructions"
           AfterTargets="Build"
-          Condition="'$(_ZonitDbPriorImport)' != 'true'
+          Condition="'$(_ZonitDatabasePriorImport)' != 'true'
                      and '$(ZonitDbInstructions)' != 'false'
                      and '$(ZonitDbEditors)' != 'none'
                      and '$(ContinuousIntegrationBuild)' != 'true'
-                     and '@(ZonitDbDocRoot)' != ''">
+                     and '@(ZonitDatabaseDocRoot)' != ''">
 
     <!-- 1. Resolve the workspace root (explicit anchor, else upward search). -->
-    <ZonitDbFindRoot Condition="'$(ZonitDbInstructionsAnchor)' == ''" StartDir="$(MSBuildProjectDirectory)">
-      <Output TaskParameter="Root" PropertyName="_ZonitDbRoot" />
-    </ZonitDbFindRoot>
+    <ZonitDatabaseFindRoot Condition="'$(ZonitDbInstructionsAnchor)' == ''" StartDir="$(MSBuildProjectDirectory)">
+      <Output TaskParameter="Root" PropertyName="_ZonitDatabaseRoot" />
+    </ZonitDatabaseFindRoot>
     <PropertyGroup>
-      <_ZonitDbRoot Condition="'$(ZonitDbInstructionsAnchor)' != ''">$(ZonitDbInstructionsAnchor)</_ZonitDbRoot>
-      <_ZonitDbRoot>$([MSBuild]::EnsureTrailingSlash('$(_ZonitDbRoot)'))</_ZonitDbRoot>
-      <_ZonitDbDocsDir>$(_ZonitDbRoot)$(ZonitDbInstructionsRoot)\extensions\databases</_ZonitDbDocsDir>
+      <_ZonitDatabaseRoot Condition="'$(ZonitDbInstructionsAnchor)' != ''">$(ZonitDbInstructionsAnchor)</_ZonitDatabaseRoot>
+      <_ZonitDatabaseRoot>$([MSBuild]::EnsureTrailingSlash('$(_ZonitDatabaseRoot)'))</_ZonitDatabaseRoot>
+      <_ZonitDatabaseDocsDir>$(_ZonitDatabaseRoot)$(ZonitDbInstructionsRoot)\database</_ZonitDatabaseDocsDir>
+      <!-- A Zonit.Extensions.Databases package in the same build: its installer still writes the old outputs, so
+           this one leaves them alone (removing them would only make the two rewrite each other's files). -->
+      <_ZonitDatabaseLegacyInstaller>false</_ZonitDatabaseLegacyInstaller>
+      <_ZonitDatabaseLegacyInstaller Condition="'@(ZonitDbDocRoot)' != ''">true</_ZonitDatabaseLegacyInstaller>
+      <_ZonitDatabaseMigrate>true</_ZonitDatabaseMigrate>
+      <_ZonitDatabaseMigrate Condition="'$(_ZonitDatabaseLegacyInstaller)' == 'true'">false</_ZonitDatabaseMigrate>
     </PropertyGroup>
 
     <!-- 2. Detect editors at that root (override | auto-detect existing editor folders). -->
     <PropertyGroup>
-      <_ZonitDbClaude>false</_ZonitDbClaude>
-      <_ZonitDbClaude Condition="'$(ZonitDbEditors)' == 'all'
-          or ('$(ZonitDbEditors)' == 'auto' and (Exists('$(_ZonitDbRoot).claude') or Exists('$(_ZonitDbRoot)CLAUDE.md')))
-          or $(ZonitDbEditors.Contains('claude'))">true</_ZonitDbClaude>
+      <_ZonitDatabaseClaude>false</_ZonitDatabaseClaude>
+      <_ZonitDatabaseClaude Condition="'$(ZonitDbEditors)' == 'all'
+          or ('$(ZonitDbEditors)' == 'auto' and (Exists('$(_ZonitDatabaseRoot).claude') or Exists('$(_ZonitDatabaseRoot)CLAUDE.md')))
+          or $(ZonitDbEditors.Contains('claude'))">true</_ZonitDatabaseClaude>
 
-      <_ZonitDbCursor>false</_ZonitDbCursor>
-      <_ZonitDbCursor Condition="'$(ZonitDbEditors)' == 'all'
-          or ('$(ZonitDbEditors)' == 'auto' and Exists('$(_ZonitDbRoot).cursor'))
-          or $(ZonitDbEditors.Contains('cursor'))">true</_ZonitDbCursor>
+      <_ZonitDatabaseCursor>false</_ZonitDatabaseCursor>
+      <_ZonitDatabaseCursor Condition="'$(ZonitDbEditors)' == 'all'
+          or ('$(ZonitDbEditors)' == 'auto' and Exists('$(_ZonitDatabaseRoot).cursor'))
+          or $(ZonitDbEditors.Contains('cursor'))">true</_ZonitDatabaseCursor>
 
-      <_ZonitDbCopilot>false</_ZonitDbCopilot>
-      <_ZonitDbCopilot Condition="'$(ZonitDbEditors)' == 'all'
-          or ('$(ZonitDbEditors)' == 'auto' and (Exists('$(_ZonitDbRoot).vscode') or Exists('$(_ZonitDbRoot).github\copilot-instructions.md') or Exists('$(_ZonitDbRoot).github\instructions')))
-          or $(ZonitDbEditors.Contains('copilot'))">true</_ZonitDbCopilot>
+      <_ZonitDatabaseCopilot>false</_ZonitDatabaseCopilot>
+      <_ZonitDatabaseCopilot Condition="'$(ZonitDbEditors)' == 'all'
+          or ('$(ZonitDbEditors)' == 'auto' and (Exists('$(_ZonitDatabaseRoot).vscode') or Exists('$(_ZonitDatabaseRoot).github\copilot-instructions.md') or Exists('$(_ZonitDatabaseRoot).github\instructions')))
+          or $(ZonitDbEditors.Contains('copilot'))">true</_ZonitDatabaseCopilot>
 
-      <_ZonitDbAnyEditor>false</_ZonitDbAnyEditor>
-      <_ZonitDbAnyEditor Condition="'$(_ZonitDbClaude)' == 'true' or '$(_ZonitDbCursor)' == 'true' or '$(_ZonitDbCopilot)' == 'true'">true</_ZonitDbAnyEditor>
+      <_ZonitDatabaseAnyEditor>false</_ZonitDatabaseAnyEditor>
+      <_ZonitDatabaseAnyEditor Condition="'$(_ZonitDatabaseClaude)' == 'true' or '$(_ZonitDatabaseCursor)' == 'true' or '$(_ZonitDatabaseCopilot)' == 'true'">true</_ZonitDatabaseAnyEditor>
     </PropertyGroup>
 
     <!-- 3. Materialize the neutral tree: every installed package's docs, side by side in one folder. -->
-    <ItemGroup Condition="'$(_ZonitDbAnyEditor)' == 'true'">
-      <_ZonitDbTreeFile Include="%(ZonitDbDocRoot.FullPath)\*.md" />
+    <ItemGroup Condition="'$(_ZonitDatabaseAnyEditor)' == 'true'">
+      <_ZonitDatabaseTreeFile Include="%(ZonitDatabaseDocRoot.FullPath)\*.md" />
     </ItemGroup>
-    <Copy Condition="'$(_ZonitDbAnyEditor)' == 'true'"
-          SourceFiles="@(_ZonitDbTreeFile)"
-          DestinationFiles="@(_ZonitDbTreeFile->'$(_ZonitDbDocsDir)\%(Filename)%(Extension)')"
+    <Copy Condition="'$(_ZonitDatabaseAnyEditor)' == 'true'"
+          SourceFiles="@(_ZonitDatabaseTreeFile)"
+          DestinationFiles="@(_ZonitDatabaseTreeFile->'$(_ZonitDatabaseDocsDir)\%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" OverwriteReadOnlyFiles="true" />
 
     <!-- 4. Compile the folder into each surface (index always; editors only when detected). -->
-    <ZonitDbEmit Condition="'$(_ZonitDbAnyEditor)' == 'true'" Editor="index" DocsDir="$(_ZonitDbDocsDir)" ProjectRoot="$(_ZonitDbRoot)" Root="$(ZonitDbInstructionsRoot)">
-      <Output TaskParameter="Changed" PropertyName="_ZonitDbChIndex" />
-    </ZonitDbEmit>
-    <ZonitDbEmit Condition="'$(_ZonitDbCursor)' == 'true'" Editor="cursor" DocsDir="$(_ZonitDbDocsDir)" ProjectRoot="$(_ZonitDbRoot)" Root="$(ZonitDbInstructionsRoot)">
-      <Output TaskParameter="Changed" PropertyName="_ZonitDbChCursor" />
-    </ZonitDbEmit>
-    <ZonitDbEmit Condition="'$(_ZonitDbCopilot)' == 'true'" Editor="copilot" DocsDir="$(_ZonitDbDocsDir)" ProjectRoot="$(_ZonitDbRoot)" Root="$(ZonitDbInstructionsRoot)">
-      <Output TaskParameter="Changed" PropertyName="_ZonitDbChCopilot" />
-    </ZonitDbEmit>
-    <ZonitDbEmit Condition="'$(_ZonitDbClaude)' == 'true'" Editor="claude" DocsDir="$(_ZonitDbDocsDir)" ProjectRoot="$(_ZonitDbRoot)" Root="$(ZonitDbInstructionsRoot)">
-      <Output TaskParameter="Changed" PropertyName="_ZonitDbChClaude" />
-    </ZonitDbEmit>
+    <ZonitDatabaseEmit Condition="'$(_ZonitDatabaseAnyEditor)' == 'true'" Editor="index" DocsDir="$(_ZonitDatabaseDocsDir)" ProjectRoot="$(_ZonitDatabaseRoot)" Root="$(ZonitDbInstructionsRoot)" ReplaceLegacyBlock="$(_ZonitDatabaseMigrate)">
+      <Output TaskParameter="Changed" PropertyName="_ZonitDatabaseChIndex" />
+    </ZonitDatabaseEmit>
+    <ZonitDatabaseEmit Condition="'$(_ZonitDatabaseCursor)' == 'true'" Editor="cursor" DocsDir="$(_ZonitDatabaseDocsDir)" ProjectRoot="$(_ZonitDatabaseRoot)" Root="$(ZonitDbInstructionsRoot)" ReplaceLegacyBlock="$(_ZonitDatabaseMigrate)">
+      <Output TaskParameter="Changed" PropertyName="_ZonitDatabaseChCursor" />
+    </ZonitDatabaseEmit>
+    <ZonitDatabaseEmit Condition="'$(_ZonitDatabaseCopilot)' == 'true'" Editor="copilot" DocsDir="$(_ZonitDatabaseDocsDir)" ProjectRoot="$(_ZonitDatabaseRoot)" Root="$(ZonitDbInstructionsRoot)" ReplaceLegacyBlock="$(_ZonitDatabaseMigrate)">
+      <Output TaskParameter="Changed" PropertyName="_ZonitDatabaseChCopilot" />
+    </ZonitDatabaseEmit>
+    <ZonitDatabaseEmit Condition="'$(_ZonitDatabaseClaude)' == 'true'" Editor="claude" DocsDir="$(_ZonitDatabaseDocsDir)" ProjectRoot="$(_ZonitDatabaseRoot)" Root="$(ZonitDbInstructionsRoot)" ReplaceLegacyBlock="$(_ZonitDatabaseMigrate)">
+      <Output TaskParameter="Changed" PropertyName="_ZonitDatabaseChClaude" />
+    </ZonitDatabaseEmit>
+
+    <!-- 5. Remove what the Zonit.Extensions.Databases installer left (after step 4 moved its blocks). -->
+    <ZonitDatabaseLegacyCleanup Condition="'$(_ZonitDatabaseAnyEditor)' == 'true' and '$(_ZonitDatabaseMigrate)' == 'true'"
+                                ProjectRoot="$(_ZonitDatabaseRoot)" Root="$(ZonitDbInstructionsRoot)">
+      <Output TaskParameter="Removed" PropertyName="_ZonitDatabaseLegacyRemoved" />
+    </ZonitDatabaseLegacyCleanup>
 
     <Message Importance="high"
-             Condition="'$(_ZonitDbChIndex)' == 'true' or '$(_ZonitDbChCursor)' == 'true' or '$(_ZonitDbChCopilot)' == 'true' or '$(_ZonitDbChClaude)' == 'true'"
-             Text="Zonit.Database: compiled AI instructions to '$(_ZonitDbDocsDir)' for detected editors (Claude=$(_ZonitDbClaude), Cursor=$(_ZonitDbCursor), Copilot=$(_ZonitDbCopilot)). Override root with &lt;ZonitDbInstructionsAnchor&gt; / editors with &lt;ZonitDbEditors&gt; / disable with &lt;ZonitDbInstructions&gt;false&lt;/ZonitDbInstructions&gt;." />
+             Condition="'$(_ZonitDatabaseChIndex)' == 'true' or '$(_ZonitDatabaseChCursor)' == 'true' or '$(_ZonitDatabaseChCopilot)' == 'true' or '$(_ZonitDatabaseChClaude)' == 'true'"
+             Text="Zonit.Database: compiled AI instructions to '$(_ZonitDatabaseDocsDir)' for detected editors (Claude=$(_ZonitDatabaseClaude), Cursor=$(_ZonitDatabaseCursor), Copilot=$(_ZonitDatabaseCopilot)). Override root with &lt;ZonitDbInstructionsAnchor&gt; / editors with &lt;ZonitDbEditors&gt; / disable with &lt;ZonitDbInstructions&gt;false&lt;/ZonitDbInstructions&gt;." />
+    <Message Importance="high"
+             Condition="'$(_ZonitDatabaseLegacyRemoved)' != ''"
+             Text="Zonit.Database: removed what the Zonit.Extensions.Databases packages installed: $(_ZonitDatabaseLegacyRemoved)." />
+    <Message Importance="high"
+             Condition="'$(_ZonitDatabaseAnyEditor)' == 'true' and '$(_ZonitDatabaseLegacyInstaller)' == 'true'"
+             Text="Zonit.Database: this build also references a Zonit.Extensions.Databases package, so its AI instructions (.zonit/extensions/databases/ and the zonit-extensions-databases skill) are left in place. Move every project to the Zonit.Database packages." />
   </Target>
 
 </Project>

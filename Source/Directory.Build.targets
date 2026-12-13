@@ -22,8 +22,8 @@
     buildTransitive/<PackageId>.targets projects it into the consumer's .zonit / .claude / .cursor / .github
     surfaces at build time. See buildTransitive/Zonit.Database.Instructions.targets.
 
-    Every package packs only its own folder, flattened to Instruction/extensions/databases/, so the consumer's
-    .zonit/extensions/databases/ holds the docs of exactly the packages it installed. The stub is one file,
+    Every package packs only its own folder, flattened to Instruction/database/, so the consumer's
+    .zonit/database/ holds the docs of exactly the packages it installed. The stub is one file,
     packed under each package's name: it only points the installer at the package's own folder.
   -->
   <PropertyGroup>
@@ -40,7 +40,7 @@
     <None Include="$(MSBuildThisFileDirectory)buildTransitive\Zonit.Database.Package.targets"
           Pack="true" PackagePath="buildTransitive\$(MSBuildProjectName).targets" Visible="false" />
     <None Include="$(MSBuildThisFileDirectory)..\Instruction\$(ZonitDbInstructionFolder)\*.md"
-          Pack="true" PackagePath="Instruction\extensions\databases" Visible="false" />
+          Pack="true" PackagePath="Instruction\database" Visible="false" />
   </ItemGroup>
 
   <!--

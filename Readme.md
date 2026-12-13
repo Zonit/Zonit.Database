@@ -1103,15 +1103,20 @@ The installer writes into the workspace root (the nearest folder above the proje
 
 | Output | Written when |
 |---|---|
-| `.zonit/extensions/databases/*.md` and a block in `.zonit/index.md` | an editor below is detected |
-| `.claude/skills/zonit-extensions-databases/SKILL.md` and a block in `CLAUDE.md` | `.claude/` or `CLAUDE.md` exists |
-| `.cursor/rules/zonit-databases*.mdc` | `.cursor/` exists |
-| `.github/instructions/zonit-databases-*.instructions.md` and a block in `.github/copilot-instructions.md` | `.vscode/`, `.github/instructions/` or `copilot-instructions.md` exists |
+| `.zonit/database/*.md` and a block in `.zonit/index.md` | an editor below is detected |
+| `.claude/skills/zonit-database/SKILL.md` and a block in `CLAUDE.md` | `.claude/` or `CLAUDE.md` exists |
+| `.cursor/rules/zonit-database*.mdc` | `.cursor/` exists |
+| `.github/instructions/zonit-database-*.instructions.md` and a block in `.github/copilot-instructions.md` | `.vscode/`, `.github/instructions/` or `copilot-instructions.md` exists |
 
 Nothing is written when no editor is detected, or on CI (`ContinuousIntegrationBuild=true`). A file is rewritten only
-when its content changes, and the blocks between `<!-- ZONIT:databases START -->` and `END` never touch the rest of the
+when its content changes, and the blocks between `<!-- ZONIT:database START -->` and `END` never touch the rest of the
 file. Every project of a solution writes the same files, whichever packages it references. To drop the guide of a
-package you removed, delete `.zonit/extensions/databases/` and build.
+package you removed, delete `.zonit/database/` and build.
+
+A build also removes what the Zonit.Extensions.Databases packages installed: `.zonit/extensions/databases/`, the
+`zonit-extensions-databases` skill, `.cursor/rules/zonit-databases*.mdc`, `.github/instructions/zonit-databases-*` and
+the `ZONIT:databases` blocks, whose place the new block takes. It removes those files by the names the old packages
+wrote and nothing else, and leaves them while a project of the build still references an old package.
 
 Knobs, in your `.csproj` or `Directory.Build.props`:
 

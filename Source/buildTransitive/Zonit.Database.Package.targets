@@ -6,22 +6,22 @@
     directly or transitively.
 
     It contributes ONLY this package's documentation to the shared installer: the package's own
-    Instruction/extensions/databases/ folder, which holds just the docs of that package (packed from the repo's
+    Instruction/database/ folder, which holds just the docs of that package (packed from the repo's
     Instruction/<package>/ folder). The folders of every installed package accumulate before any target runs, so
     the consumer gets docs for exactly what it installed - see Zonit.Database.Instructions.targets.
   -->
 
   <ItemGroup>
-    <ZonitDbDocRoot Include="$(MSBuildThisFileDirectory)..\Instruction\extensions\databases" />
+    <ZonitDatabaseDocRoot Include="$(MSBuildThisFileDirectory)..\Instruction\database" />
   </ItemGroup>
 
   <!--
     Guard the IMPORT, not the target. Every package ships an identical copy of the shared installer, so without
     this condition a second package's import would re-run the installer's property block and disable the
-    install target. Only the installer body is imported once; it resolves every path from <ZonitDbDocRoot>
+    install target. Only the installer body is imported once; it resolves every path from <ZonitDatabaseDocRoot>
     items, never from its own MSBuildThisFileDirectory, so which package's copy is imported does not matter.
   -->
   <Import Project="$(MSBuildThisFileDirectory)Zonit.Database.Instructions.targets"
-          Condition="'$(_ZonitDbInstallerSeen)' != 'true'" />
+          Condition="'$(_ZonitDatabaseInstallerSeen)' != 'true'" />
 
 </Project>
