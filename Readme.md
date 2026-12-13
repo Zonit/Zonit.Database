@@ -4,6 +4,10 @@ Zonit.Database is a flexible library for building repositories and handling CRUD
 It provides abstractions and interfaces, making it easy to manage database access and to extend your repositories with custom logic, REST API data, or other external sources.  
 You can use your own repositories and expand them anytime with additional functions, while still keeping your codebase clean and modular.
 
+> **Formerly Zonit.Extensions.Databases.** From 11.0.0-preview.5 the packages, namespaces, meter and AI-assistant
+> docs are named `Zonit.Database`; 1.1.x and the 11.0 previews up to preview.4 keep the old name on nuget.org. The
+> mechanical upgrade is in [`upgrading.md`](Instruction/core/upgrading.md#from-zonitextensionsdatabases-to-zonitdatabase).
+
 ## :package: NuGet Packages
 
 ### Abstraction

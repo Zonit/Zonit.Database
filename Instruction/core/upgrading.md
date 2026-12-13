@@ -1,11 +1,14 @@
 ---
-description: "Upgrading from 1.1.x, and from an 11.0 preview to preview.4: renamed and removed APIs with their replacements, the compiler error each one gives, search and replace commands, and the behaviour changes to check in existing code."
+description: "Upgrading from 1.1.x, from an 11.0 preview to preview.4, and from Zonit.Extensions.Databases to Zonit.Database: renamed and removed APIs and packages, the compiler error each gives, search and replace commands, and behaviour changes to check."
 ---
 
 # Upgrading
 
 11.x targets `net11.0` and EF Core 11 only. 1.1.x (net8-net10) code is the most common source of wrong suggestions:
 do not write 1.1.x APIs.
+
+Up to 11.0.0-preview.4 (and in 1.1.x) the packages were named `Zonit.Extensions.Databases`; from preview.5 they are
+`Zonit.Database` (last section).
 
 ## From 1.1.x
 
@@ -79,8 +82,9 @@ EF Core 11 changes in your own code
 
 ## From 11.0.0-preview.1 to preview.4
 
-Also from preview.2 or preview.3: a step that does not apply finds nothing. Run the commands in Git Bash at the
-repository root. `sed -b` keeps CRLF line endings.
+Also from preview.2 or preview.3: a step that does not apply finds nothing. This section uses the package names up to
+preview.4 (`Zonit.Extensions.Databases…`): apply it before "From Zonit.Extensions.Databases to Zonit.Database". Run
+the commands in Git Bash at the repository root. `sed -b` keeps CRLF line endings.
 
 1. Set every `Zonit.Extensions.Databases*` package to `11.0.0-preview.4`:
 
@@ -169,3 +173,62 @@ Open every line the search finds (`git grep -nE '<pattern>' -- '*.cs'`) and chec
 | B7 | Log categories, meters and activity sources are named `Zonit.Extensions.Databases…` (were `…SqlServer…`); `MigrationEvent` is in `Zonit.Extensions.Databases.Migrations` | `Zonit\.Extensions\.Databases\.SqlServer` (also in `*.json`) | logging filters and dashboards that name the old categories |
 | B8 | `MapList` and `ToListAsync` never return `null` | `MapList<`, `ToListAsync` | nothing to fix; `?? []` after them is redundant |
 | B9 | A stored `Culture` or `Color` that does not parse reads as `Culture.Empty`/`Color.Transparent` instead of failing the query | none | nothing to fix in code |
+
+## From Zonit.Extensions.Databases to Zonit.Database
+
+From 11.0.0-preview.5 the packages are `Zonit.Database`, `Zonit.Database.Abstractions`, `.SqlServer`, `.PostgreSql`
+and `.Testing`. Their namespaces, the meter and activity source, the log categories and the AI-assistant docs they
+install follow the new name. Nothing else changes from preview.4: the API, the `Database` configuration section, the
+instrument names (`zonit.databases.*`), the log event ids, the `ZonitDb*` MSBuild properties and the database schema.
+The registration methods and their options (`AddDbSqlServer`, `AddDbPostgreSql`, `MigrationMode`, ...) stay in
+`Zonit.Extensions`, and the model-builder methods (`SetPrefix`, ...) in `Microsoft.EntityFrameworkCore`.
+
+- On 11.0.0-preview.1, .2 or .3: apply "From 11.0.0-preview.1 to preview.4" above first and build. It uses the old
+  package names; preview.4 is on nuget.org.
+- On 1.1.x: apply this section together with "From 1.1.x"; this one renames the packages and namespaces.
+
+Run the commands in Git Bash at the repository root. `sed -b` keeps CRLF line endings.
+
+1. Rename the packages and set them to `11.0.0-preview.5`, in every project of the repository at once (R1):
+
+   ```bash
+   git grep -lE 'Include="Zonit\.Extensions\.Databases' -- '*.props' '*.targets' '*.csproj' \
+     | xargs sed -b -i -E 's/Include="Zonit\.Extensions\.Databases([^"]*)"/Include="Zonit.Database\1"/g; s/(Include="Zonit\.Database[^"]*"[^>]*Version=")[^"]*"/\111.0.0-preview.5"/g'
+   ```
+
+   Check: `git grep -nE 'Zonit\.(Extensions\.Databases|Database)' -- '*.props' '*.targets' '*.csproj'` lists only
+   `Zonit.Database…` packages, each with `Version="11.0.0-preview.5"` or with no version (central package management).
+
+2. Rename the namespaces, the meter, the activity source and the log categories in code and configuration (R2, N1, N2):
+
+   ```bash
+   git grep -lE 'Zonit\.Extensions\.Databases' -- '*.cs' '*.razor' '*.cshtml' '*.json' '*.props' '*.targets' '*.csproj' ':!*packages.lock.json' \
+     | xargs sed -b -i -E 's/Zonit\.Extensions\.Databases/Zonit.Database/g'
+   ```
+
+3. Build. Fix each remaining error with the row whose code matches.
+4. Open every line the searches in the second table find.
+5. Build once on a developer machine (not on CI). It installs the AI-assistant docs under the new names and removes
+   the old ones (N4). `git status --short` lists the files it added and removed: commit them with the rest.
+6. Build with no errors and no new warnings, then run the tests.
+
+### Compile errors
+
+| # | Old | New | Error |
+|---|---|---|---|
+| R1 | packages `Zonit.Extensions.Databases`, `Zonit.Extensions.Databases.Abstractions`, `.SqlServer`, `.PostgreSql`, `.Testing` | `Zonit.Database`, `Zonit.Database.Abstractions`, `.SqlServer`, `.PostgreSql`, `.Testing`, version `11.0.0-preview.5` | none while a project has only old packages; with old and new ones together (directly, through a project reference or another package) CS0433 or CS0121: rename the old reference |
+| R2 | namespaces `Zonit.Extensions.Databases`, `.SqlServer`, `.PostgreSql`, `.Testing`, `.Migrations`, `.EntityFrameworkCore`, `.SqlServer.Extensions` in `using`, `global using`, `<Using Include=…>` and full type names | the same after `Zonit.Database` (`Zonit.Database.SqlServer`, ...) | CS0246, CS0234 |
+| R3 | a `Zonit.Extensions` type (a value object such as `Title`, or `AddDbSqlServer`, `MigrationMode`) in a file whose own `namespace` was under `Zonit.Extensions.Databases` | add `using Zonit.Extensions;` (the old namespace was inside `Zonit.Extensions`, so it saw those types without one) | CS0246, CS1061, CS1574 |
+
+### Compiles, behaves differently
+
+Open every line the search finds (`git grep -nE '<pattern>'`) and check what the last column says.
+
+| # | Change | Pattern | Check |
+|---|---|---|---|
+| N1 | The meter and the activity source are `Zonit.Database` | `AddMeter\(\|AddSource\(` | they say `"Zonit.Database"`. Outside the repository, a collector, Prometheus or Grafana query that filters by the scope name (`otel_scope_name="Zonit.Extensions.Databases"`) needs the new name. The instrument names (`zonit.databases.migration.duration`, `zonit.databases.applied_migrations`) and the span name (`migrate {Context}`) are unchanged |
+| N2 | Log categories start with `Zonit.Database` (`Zonit.Database.Migrations.MigrationGate`, ...) | `Zonit\.Extensions\.Databases` (step 2 left none in the repository), `AddFilter\(` | logging configuration kept outside the repository (the server's appsettings, environment variables) names the new categories |
+| N3 | A project that still gets an old package | run `dotnet list package --include-transitive` and look for `Zonit.Extensions.Databases` | nothing listed: two copies of the library in one build do not compile together, and the old one keeps installing its docs |
+| N4 | The AI-assistant docs are `.zonit/database/`, the `zonit-database` skill, `.cursor/rules/zonit-database*.mdc`, `.github/instructions/zonit-database-*.instructions.md` and `ZONIT:database` blocks. A local build removes `.zonit/extensions/databases/`, the `zonit-extensions-databases` skill, `zonit-databases*` rule files and `ZONIT:databases` blocks (the new block takes their place), by the names the old packages wrote | `zonit-extensions-databases\|extensions/databases\|zonit-databases\|ZONIT:databases` with `-- ':!.zonit' ':!.claude/skills' ':!.cursor/rules' ':!.github/instructions'` | after the build, only files you wrote are listed (a hand-written `AGENTS.md`, a `.gitignore`): point them at the new names |
+
+In the patterns above `\|` is the table's escape for `|`: type `|`.

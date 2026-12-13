@@ -4,6 +4,22 @@ description: "Release notes of the 11.0 line: what each preview added or changed
 
 # Changelog
 
+## 11.0.0-preview.5
+
+- **Renamed to Zonit.Database.** The packages are `Zonit.Database`, `Zonit.Database.Abstractions`,
+  `Zonit.Database.SqlServer`, `Zonit.Database.PostgreSql` and `Zonit.Database.Testing`; the `Zonit.Extensions.Databases`
+  packages end with 11.0.0-preview.4. The namespaces follow (`Zonit.Extensions.Databases.SqlServer` is
+  `Zonit.Database.SqlServer`, and so on). The registration methods and their options stay in `Zonit.Extensions`, the
+  model-builder methods in `Microsoft.EntityFrameworkCore`. The repository is https://github.com/Zonit/Zonit.Database.
+- The meter and the activity source are `Zonit.Database`, and log categories start with `Zonit.Database`. The
+  instrument names (`zonit.databases.*`) and the log event ids are unchanged.
+- The AI-assistant docs install to `.zonit/database/`, as the `zonit-database` skill, `zonit-database*` Cursor rules and
+  Copilot instructions, and `ZONIT:database` blocks. A build removes what the old packages installed there
+  (`.zonit/extensions/databases/`, the `zonit-extensions-databases` skill, `zonit-databases*` files, `ZONIT:databases`
+  blocks) and puts the new block where the old one was. The `ZonitDb*` MSBuild properties are unchanged.
+- No other API or behaviour change. upgrading.md has the mechanical steps ("From Zonit.Extensions.Databases to
+  Zonit.Database").
+
 ## 11.0.0-preview.4
 
 - New guide `entities.md`: entities in our style (naming, the value object per column, a provider-generated `Guid`
