@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   pack:
-    uses: Zonit/.github/.github/workflows/reusable-publish-nuget.yml@net11
+    uses: Zonit/.github/.github/workflows/reusable-publish-nuget.yml@master
     with:
       source_directory: 'Source'
 
@@ -28,7 +28,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: Zonit/.github/actions/nuget-push@net11
+      - uses: Zonit/.github/actions/nuget-push@master
         with:
           user: ${{ vars.NUGET_USER }}
           dry_run: ${{ inputs.dry_run }}
@@ -36,7 +36,7 @@ jobs:
   # The GitHub Release for what the push job published: tag v{version}, the package files attached.
   release:
     needs: push
-    uses: Zonit/.github/.github/workflows/reusable-release-nuget.yml@net11
+    uses: Zonit/.github/.github/workflows/reusable-release-nuget.yml@master
     permissions:
       contents: write
     with:
